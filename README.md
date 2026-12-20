@@ -61,3 +61,5 @@ stapleport.mode=test
 - JDK 17 下 7 个 Maven 模块编译通过。用上游两张原表的 DDL 在 MariaDB 10.11 验证 install.sql。用真实参数工厂、支付服务和补单服务运行两种模式，替换外部网络、数据库更新和商户通知。重复成功只触发一次模拟确认。将 CP 设为已编译的 Jeepay 运行时绝对类路径后执行 `sh tests/check.sh`。
 - 在 bridge/ui 执行 `npm ci --ignore-scripts && npm test && npm run build`。钱包交互测试使用模拟提供者。收银页附预构建产物。
 - 本机 Java 支付服务创建 0.85 EUR 订单，移动尺寸 Chromium 免钱包实付 [0.91 USDSP](https://blockscan-test.stapleport.com/tx/0x4f5653ace9858dc9687f0f23a84916ca40be07175c3f923593fc62ab969a571b)。收银台识别到账，Java 通道查单仍为 WAITING。未运行完整管理后台、跨服务通知、真实钱包扩展或主网实付。
+
+Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
