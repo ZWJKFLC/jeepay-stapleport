@@ -7,7 +7,8 @@ d=$(mktemp -d "${TMPDIR:-/tmp}/spXXXXXX")
 trap 'rm -rf "$d"' EXIT
 cp -R bridge/lib bridge/order.php bridge/stapleport-preflight.php "$d/"
 cp tests/Collect.php "$d/lib/"
-cp tests/guard.php "$d/"
+cp tests/guard.php tests/deadline.php "$d/"
+php "$d/deadline.php"
 php tests/collect.php
 mkdir "$d/stapleport-private"
 javac -proc:none -cp "$CP" -d "$d" $(find jeepay-payment jeepay-core -name "*.java") tests/HostCheck.java
