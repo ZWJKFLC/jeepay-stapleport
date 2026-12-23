@@ -21,7 +21,7 @@ public final class LocalCheckout {
     static final String CODE = "stapleport";
     static final String WAY = "SP_COLLECT";
     private final ConfigContextQueryService config;
-    private final String script;
+    final String script;
     private final String php;
     private final Semaphore slots = new Semaphore(4);
     final boolean test;
@@ -56,9 +56,6 @@ public final class LocalCheckout {
             (create ? order.getChannelOrderNo() != null : order.getChannelOrderNo() == null)) {
             throw new IllegalArgumentException("Invalid order context");
         }
-        if (!(config.queryNormalMchParams(order.getMchNo(), order.getAppId(), CODE)
-            instanceof StapleportNormalMchParams params) || params.getTreasury() == null ||
-            !params.getTreasury().matches("0x[0-9a-fA-F]{40}")) throw new IllegalStateException("Missing treasury");
         JSONObject input = new JSONObject();
         input.put("action", create ? "create" : "query");
         input.put("mode", test ? "test" : "bsc");
@@ -69,7 +66,12 @@ public final class LocalCheckout {
         input.put("currency", order.getCurrency().toUpperCase(Locale.ROOT));
         input.put("cents", order.getAmount());
         input.put("deadline", order.getExpiredTime().getTime() / 1000);
-        input.put("treasury", params.getTreasury());
+        if (create) {
+            if (!(config.queryNormalMchParams(order.getMchNo(), order.getAppId(), CODE)
+                instanceof StapleportNormalMchParams params) || params.getTreasury() == null ||
+                !params.getTreasury().matches("0x[0-9a-fA-F]{40}")) throw new IllegalStateException("Missing treasury");
+            input.put("treasury", params.getTreasury());
+        }
         JSONObject result = execute(input);
         if (!order.getPayOrderId().equals(result.get("id")) ||
             !Integer.valueOf(test ? 78756 : 56).equals(result.get("chain")) ||

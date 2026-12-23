@@ -17,6 +17,8 @@ import java.util.Date;
 public class HostCheck {
     static final PayOrder order = new PayOrder();
     static final MchAppConfigContext app = new MchAppConfigContext();
+    static LocalCheckout checkout;
+    static String key;
     static StapleportPaymentService pay;
     static StapleportPayOrderQueryService query;
     static String address = "0x1111111111111111111111111111111111111111";
@@ -63,7 +65,7 @@ public class HostCheck {
                 return NormalMchParams.factory(code, "{\"treasury\":\"" + address + "\"}");
             }
         };
-        var checkout = new LocalCheckout(config, script, php, mode);
+        checkout = new LocalCheckout(config, script, php, mode);
         pay = new StapleportPaymentService(checkout);
         query = new StapleportPayOrderQueryService(checkout);
         app.setMchNo("M1");
@@ -97,6 +99,15 @@ public class HostCheck {
         return query.query(order, app).getChannelState();
     }
 
+    static void view(String[] args, String expected) throws Exception {
+        Path file = Path.of(args[0]).resolveSibling("guard.php");
+        Process process = new ProcessBuilder(args[1], "-d", "display_errors=0", file.toString(), key).start();
+        String result = new String(process.getInputStream().readAllBytes());
+        if (process.waitFor() != 0 || !result.equals(expected)) {
+            throw new AssertionError("Expected " + expected + ", got " + result);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         boolean test = args[2].equals("test");
         init(args[0], args[1], args[2], System.currentTimeMillis() + 900000);
@@ -113,6 +124,49 @@ public class HostCheck {
         reject(() -> state());
         order.setChannelOrderNo(ref);
         Files.writeString(file, "pending");
+        key = result.buildPayData().split("/checkout/")[1].replace("/", "");
+        view(args, "unavailable");
+        var guard = new CheckoutGuard(new PayOrderService() {
+            @Override
+            public PayOrder queryMchOrder(String merchant, String id, String ref) {
+                return order;
+            }
+        }, checkout);
+        guard.afterPropertiesSet();
+        try {
+            Path probe = Path.of(args[0]).resolveSibling("stapleport-preflight.php");
+            check(new ProcessBuilder(args[1], probe.toString()).inheritIO().start().waitFor() == 0);
+            view(args, "pending");
+            order.setChannelOrderNo("another");
+            view(args, "review");
+            order.setChannelOrderNo(ref);
+            order.setState(PayOrder.STATE_SUCCESS);
+            view(args, "review");
+            order.setState(PayOrder.STATE_ING);
+            order.setAmount(86L);
+            view(args, "review");
+            order.setAmount(85L);
+            order.setWayCode("ALI_APP");
+            view(args, "review");
+            order.setWayCode("SP_COLLECT");
+            order.setIfCode("other");
+            view(args, "review");
+            order.setIfCode("stapleport");
+            order.setAppId("other");
+            view(args, "review");
+            order.setAppId("A1");
+            var saved = order.getExpiredTime();
+            order.setExpiredTime(new Date(1000));
+            view(args, "review");
+            order.setExpiredTime(saved);
+            view(args, "pending");
+            Files.writeString(file, "outage");
+            view(args, "unavailable");
+            Files.writeString(file, "pending");
+            view(args, "confirming");
+        } finally {
+            guard.destroy();
+        }
         check(state() == ChannelState.WAITING);
         order.setAmount(86L);
         reject(() -> state());
@@ -125,7 +179,9 @@ public class HostCheck {
         order.setAppId("A1");
         var original = address;
         address = "0x2222222222222222222222222222222222222222";
-        reject(() -> state());
+        check(state() == ChannelState.WAITING);
+        address = "";
+        check(state() == ChannelState.WAITING);
         address = original;
         order.setCurrency("JPY");
         check(pay.preCheck(null, order) != null);

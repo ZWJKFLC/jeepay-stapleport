@@ -19,11 +19,16 @@ final class Collect
 
     public function create(string $treasury, string $channel, string $amount): array
     {
-        return compact('treasury','amount') + ['id'=>$channel,'chain'=>$this->chain,'expires'=>time()+600];
+        return compact('treasury','amount') + ['id'=>$channel,'wallet'=>'0x'.str_repeat('a',40),'chain'=>$this->chain,'expires'=>time()+600];
     }
 
-    public function check(array $invoice): string
+    public function check(array $invoice, ?callable $observed = null): string
     {
-        return file_get_contents(__DIR__.'/state');
+        $state = file_get_contents(__DIR__.'/state');
+        if ($state === 'outage') {
+            $observed();
+            throw new \RuntimeException('Provider unavailable');
+        }
+        return $state;
     }
 }

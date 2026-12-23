@@ -29,7 +29,7 @@ try {
         'currency'=>$currency,'total'=>intdiv($cents,100).'.'.sprintf('%02d',$cents%100),
         'deadline'=>$deadline
     ];
-    $store = new Store($file, $input['treasury'], $test);
+    $store = new Store($file, $input['treasury'] ?? '', $test);
     $order = $store->order($terms, $ref);
     $invoice = $order['invoice'];
     $reply = ['id'=>$id,'ref'=>$invoice['id'],'chain'=>$invoice['chain']];
