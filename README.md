@@ -76,4 +76,4 @@ stapleport.mode=test
 - 在 bridge/ui 执行 `npm ci --ignore-scripts && npm test && npm run build`。钱包交互测试使用模拟提供者。收银页附预构建产物。
 - 本机 Java 支付服务创建 0.85 EUR 订单，移动尺寸 Chromium 免钱包实付 [0.91 USDSP](https://blockscan-test.stapleport.com/tx/0x4f5653ace9858dc9687f0f23a84916ca40be07175c3f923593fc62ab969a571b)。收银台识别到账，Java 通道查单仍为 WAITING。未运行完整管理后台、跨服务通知、真实钱包扩展或主网实付。
 
-Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
+安装或测试付款遇到问题？请[发邮件至 agent@stapleport.com](mailto:agent@stapleport.com)。也可在 [Discord 客服频道](https://discord.gg/R2mCNM9GgT) 使用 `/ask` 提问。请勿发送密钥、助记词、付款链接或客户信息。
